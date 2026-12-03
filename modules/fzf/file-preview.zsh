@@ -1,11 +1,37 @@
-mime=$(file -bL --mime-type "$1")
-category=${mime%%/*}
-if [ -d "$1" ]; then
-  exa -l --no-user --no-time --icons "$1" 2>/dev/null || ls --color=always "$1" 2>/dev/null || ls -G "$1"
-elif [ "$category" = text ]; then
-  (bat -p --color=always "$1" || cat "$1") 2>/dev/null | head -1000
-elif [ "$category" = image ]; then
-  command -v ueberzug >/dev/null 2>&1 && zsh $AKIRON_ZSH_HOME/modules/fzf/img-preview.zsh "$1"|| img2txt "$1"
-else
-  echo $1 is a $category file
-fi
+#!/usr/bin/env zsh
+
+_akzsh_file_preview() {
+  local target="${1-}"
+  [[ -e $target || -L $target ]] || { print -r -- "No preview available"; return 0; }
+
+  local mime category
+  mime=$(file -bL --mime-type -- "$target" 2>/dev/null)
+  category=${mime%%/*}
+
+  if [[ -d $target ]]; then
+    if command -v eza >/dev/null 2>&1; then
+      eza -l --no-user --no-time --icons -- "$target"
+    elif command -v lsd >/dev/null 2>&1; then
+      lsd -l --icon=always -- "$target"
+    else
+      case ${OSTYPE-} in
+        darwin*|*bsd*) ls -G -- "$target" ;;
+        *) ls --color=always -- "$target" ;;
+      esac
+    fi
+  elif [[ $category == text ]]; then
+    if command -v bat >/dev/null 2>&1; then
+      bat --style=plain --color=always -- "$target"
+    elif command -v batcat >/dev/null 2>&1; then
+      batcat --style=plain --color=always -- "$target"
+    else
+      cat -- "$target"
+    fi 2>/dev/null | head -n 1000
+  elif [[ $category == image ]]; then
+    zsh "${0:A:h}/img-preview.zsh" "$target"
+  else
+    print -r -- "$target is a ${category:-unknown} file (${mime:-unknown})"
+  fi
+}
+
+_akzsh_file_preview "$@"

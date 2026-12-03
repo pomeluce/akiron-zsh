@@ -10,6 +10,7 @@ Usage: extract [-option] [file ...]
 Options:
     -r, --remove    Remove archive after unpacking.
 EOF
+    return 1
   fi
 
   local remove_archive=1
@@ -65,11 +66,12 @@ EOF
         && rpm2cpio "$full_path" | cpio --quiet -id ;;
       (*.7z) 7za x "$file" ;;
       (*.deb)
-        command mkdir -p "$extract_dir/control" "$extract_dir/data"
-        builtin cd -q "$extract_dir"; ar vx "$full_path" > /dev/null
-        builtin cd -q control; extract ../control.tar.*
-        builtin cd -q ../data; extract ../data.tar.*
-        builtin cd -q ..; command rm *.tar.* debian-binary ;;
+        command mkdir -p "$extract_dir/control" "$extract_dir/data" \
+          && builtin cd -q "$extract_dir" \
+          && ar vx "$full_path" > /dev/null \
+          && builtin cd -q control && extract ../control.tar.* \
+          && builtin cd -q ../data && extract ../data.tar.* \
+          && builtin cd -q .. && command rm -f -- *.tar.* debian-binary ;;
       (*.zst) unzstd "$file" ;;
       (*.cab) cabextract -d "$extract_dir" "$file" ;;
       (*.cpio) cpio -idmvF "$file" ;;

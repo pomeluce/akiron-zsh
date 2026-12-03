@@ -9,10 +9,8 @@ if command -v nixos-rebuild >/dev/null 2>&1; then
 fi
 
 # ── nix profile ─────────────────────────────────────────────────────────────
-if nix profile history --help >/dev/null 2>&1; then
-  if [[ -e /nix/var/nix/profiles/system ]]; then
-    alias nxhistory='nix profile history --profile /nix/var/nix/profiles/system'
-  fi
+if [[ -e /nix/var/nix/profiles/system ]]; then
+  alias nxhistory='nix profile history --profile /nix/var/nix/profiles/system'
 fi
 
 # ── nix flake ───────────────────────────────────────────────────────────────
@@ -56,50 +54,18 @@ function nxrun() {
   nix run "$name" "$@"
 }
 
-# Adapt nxrun's shorthand syntax to Nix's native completion protocol.
-function _nxrun() {
-  local pkg=${words[2]}
-
-  if (( CURRENT == 2 )); then
-    case "$pkg" in
-      github:*|.*|/*|*'#'*) ;;
-      *)
-        local ifs_bk=$IFS
-        local suggestion
-        local -a res suggestions
-
-        IFS=$'\n'
-        res=($(NIX_GET_COMPLETIONS=2 nix run "nixpkgs#$pkg" 2>/dev/null))
-        IFS=$ifs_bk
-
-        for suggestion in ${res:1}; do
-          suggestion=${suggestion%%$'\t'*}
-          suggestions+=("${suggestion#nixpkgs\#}")
-        done
-        compadd -J nix -S '' -a suggestions
-        return
-        ;;
-    esac
-  fi
-
-  local -a words=(nix run "${words[@]:1}")
-  local CURRENT=$(( CURRENT + 1 ))
-  case "${words[3]}" in
-    github:*|.*|/*|*'#'*) ;;
-    *) words[3]="nixpkgs#${words[3]}" ;;
-  esac
-  _nix
-}
-compdef _nxrun nxrun
-
 # ── nxsearch: search nixpkgs ────────────────────────────────────────────────
 if command -v jq >/dev/null 2>&1; then
   function nxsearch() {
+    if (( $# == 0 )); then
+      print -u2 "Usage: nxsearch <name>"
+      return 1
+    fi
     local name=$1
     nix search nixpkgs "$name" --json |
     jq -r --arg name "$name" '
         to_entries[] |
-        (.key | gsub("^legacyPackages\\.x86_64-linux\\."; "")) as $k |
+        (.key | gsub("^legacyPackages\\.[^.]+\\."; "")) as $k |
         select($k | test($name; "i")) |
         if (.value.description != null and .value.description != "") then
           "\($k)(\(.value.version)): \(.value.description)"
@@ -114,9 +80,13 @@ fi
 
 # ── nx: nix shell with smart package resolution ─────────────────────────────
 function nx() {
-  local args=($@)
-  local pkgs=()
-  for pkg in "${args[@]}"; do
+  if (( $# == 0 )); then
+    print -u2 "Usage: nx <package...>"
+    return 1
+  fi
+  local pkg
+  local -a pkgs=()
+  for pkg in "$@"; do
     case "$pkg" in
       github:*|.*|/*|*'#'*) pkgs+=("$pkg") ;;
       *) pkgs+=("nixpkgs#$pkg") ;;
@@ -125,38 +95,6 @@ function nx() {
   echo "Entering shell with: ${pkgs[*]}"
   nix shell "${pkgs[@]}"
 }
-
-# ── _nx: completion for nx (nix shell with smart package resolution) ─────────
-function _nx() {
-  local cur=${words[CURRENT]}
-  case "$cur" in
-    github:*|.*|/*|*'#'*) _nix; return ;;
-  esac
-
-  local ifs_bk=$IFS
-  local -a res suggestions nix_args
-  local suggestion w i
-
-  nix_args=(nix shell)
-  for (( i = 2; i <= CURRENT; i++ )); do
-    w=${words[i]}
-    case "$w" in
-      github:*|.*|/*|*'#'*) nix_args+=("$w") ;;
-      *) nix_args+=("nixpkgs#$w") ;;
-    esac
-  done
-
-  IFS=$'\n'
-  res=($(NIX_GET_COMPLETIONS=$CURRENT "${nix_args[@]}" 2>/dev/null))
-  IFS=$ifs_bk
-
-  for suggestion in ${res:1}; do
-    suggestion=${suggestion%%$'\t'*}
-    suggestions+=("${suggestion#nixpkgs\#}")
-  done
-  compadd -J nix -S '' -a suggestions
-}
-compdef _nx nx
 
 # ── nxhash: compute SRI hash for a file URL ────────────────────────────────
 nxhash() {
@@ -168,7 +106,7 @@ nxhash() {
   fi
 
   local both="false"
-  local hash_type url raw_hash from_hint from_format help_out
+  local hash_type url raw_hash from_hint from_format help_out safe_name
 
   # Check for --both
   if [[ "$1" == "--both" ]]; then
@@ -201,9 +139,9 @@ nxhash() {
 
   # Detect nix hash convert supported base32 option
   if help_out=$(nix hash convert --help 2>&1); then
-    if echo "$help_out" | grep -q 'nix32'; then
+    if [[ $help_out == *nix32* ]]; then
       from_hint="nix32"
-    elif echo "$help_out" | grep -q 'base32'; then
+    elif [[ $help_out == *base32* ]]; then
       from_hint="base32"
     else
       from_hint="nix32"
@@ -246,7 +184,7 @@ if command -v home-manager >/dev/null 2>&1; then
   alias hmswitch='home-manager switch --flake .#$(hostname -s)'
 
   if [[ -e "$HOME/.local/state/nix/profiles/home-manager" ]]; then
-    alias hmhistory="nix profile history --profile $HOME/.local/state/nix/profiles/home-manager"
+    alias hmhistory='nix profile history --profile "$HOME/.local/state/nix/profiles/home-manager"'
   fi
 
   function hmgc() {

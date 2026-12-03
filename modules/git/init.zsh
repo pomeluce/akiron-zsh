@@ -5,11 +5,11 @@ command -v git >/dev/null 2>&1 || return 0
 export GIT_TERMINAL_PROMPT=1
 
 # ── log color palette ───────────────────────────────────────────────────────
-hashColor='#4caf50'
-headColor='#ef6c00'
-contentColor='#ffd54f'
-dateColor='#2196f3'
-authorColor='#ff5252'
+_akzsh_git_hash_color='#4caf50'
+_akzsh_git_head_color='#ef6c00'
+_akzsh_git_content_color='#ffd54f'
+_akzsh_git_date_color='#2196f3'
+_akzsh_git_author_color='#ff5252'
 
 # ── clone / init ────────────────────────────────────────────────────────────
 alias gcl='git clone'                        # gcl <url> [dir]
@@ -63,17 +63,23 @@ grrm() { git remote remove "$@"; }            # grrm <name>
 grs()  { git remote set-url "$@"; }           # grs <name> <url>
 
 # ── tag ─────────────────────────────────────────────────────────────────────
-gt()  { git tag -a "$1" -m "$2"; }            # gt <tag> <message>
+gt() {                                        # gt <tag> <message>
+  if (( $# < 2 )); then
+    print -u2 "Usage: gt <tag> <message>"
+    return 1
+  fi
+  git tag -a "$1" -m "$2"
+}
 alias gtl='git tag -n --sort=taggerdate'      # list tags (by date)
 alias gtd='git tag -d'                        # gtd <tag>  delete
 
 # ── log ─────────────────────────────────────────────────────────────────────
-git_log() {
+_akzsh_git_log() {
   git --no-pager log --date=format:'%Y-%m-%d %H:%M' \
-    --pretty=tformat:$1 --graph -n "${2:-10}"
+    --pretty=tformat:"$1" --graph -n "${2:-10}"
 }
-gll()  { git_log "%C(${hashColor})%h %C(${contentColor})%s%Creset" $1; }
-glla() { git_log "%C(${hashColor})%h %C(${dateColor})%cd %C(${authorColor})%cn: %C(${contentColor})%s%C(${headColor})%d%Creset" $1; }
+gll()  { _akzsh_git_log "%C(${_akzsh_git_hash_color})%h %C(${_akzsh_git_content_color})%s%Creset" "$1"; }
+glla() { _akzsh_git_log "%C(${_akzsh_git_hash_color})%h %C(${_akzsh_git_date_color})%cd %C(${_akzsh_git_author_color})%cn: %C(${_akzsh_git_content_color})%s%C(${_akzsh_git_head_color})%d%Creset" "$1"; }
 glo()  { git --no-pager log --oneline --graph -n "${1:-15}"; }  # glo [n]  quick oneline graph
 glf()  { git --no-pager log --follow --oneline -- "$1"; }       # glf <file>  history of a file
 

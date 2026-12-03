@@ -1,13 +1,21 @@
 zmodule git-info
-zmodule $AKIRON_ZSH_HOME/modules/asciiship
-zmodule $AKIRON_ZSH_HOME/modules/akzsh
-zmodule $AKIRON_ZSH_HOME/modules/extract
-zmodule $AKIRON_ZSH_HOME/modules/sudo
-zmodule Aloxaf/fzf-tab
-zmodule skywind3000/z.lua
+zmodule $AKZSH_HOME/modules/asciiship
+zmodule completion
+zmodule $AKZSH_HOME/modules/akzsh
+zmodule $AKZSH_HOME/modules/extract
+zmodule $AKZSH_HOME/modules/sudo
+zmodule $AKZSH_HOME/modules/git --if-command git
+zmodule $AKZSH_HOME/modules/nix --if-command nix
+zmodule $AKZSH_HOME/modules/dev
+zmodule skywind3000/z.lua --if-command lua
+zmodule Aloxaf/fzf-tab --if-command fzf
+zmodule $AKZSH_HOME/modules/fzf --if-command fzf
+
+if [[ -n ${AKZSH_EXTRA_ZIMRC-} && -r ${AKZSH_EXTRA_ZIMRC} ]]; then
+  source "${AKZSH_EXTRA_ZIMRC}"
+elif [[ -r ${XDG_CONFIG_HOME:-$HOME/.config}/akzsh/zimrc.local ]]; then
+  source "${XDG_CONFIG_HOME:-$HOME/.config}/akzsh/zimrc.local"
+fi
+
 zmodule zsh-users/zsh-autosuggestions
 zmodule zsh-users/zsh-syntax-highlighting
-zmodule $AKIRON_ZSH_HOME/modules/fzf-tab-hook
-zmodule $AKIRON_ZSH_HOME/modules/git
-zmodule $AKIRON_ZSH_HOME/modules/nix
-zmodule $AKIRON_ZSH_HOME/modules/fzf

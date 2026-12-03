@@ -1,0 +1,41 @@
+#compdef nxrun
+#autoload
+# vim:et sts=2 sw=2 ft=zsh
+# shellcheck shell=bash disable=SC2154,SC2034
+
+_nxrun() {
+  local pkg="${words[2]}"
+
+  if (( CURRENT == 2 )); then
+    case "$pkg" in
+      github:*|.*|/*|*'#'*) ;;
+      *)
+        local suggestion
+        local -a suggestions=()
+        local -i first=1
+
+        while IFS= read -r suggestion; do
+          if (( first )); then
+            first=0
+            continue
+          fi
+          suggestion="${suggestion%%$'\t'*}"
+          suggestions+=("${suggestion#nixpkgs\#}")
+        done < <(NIX_GET_COMPLETIONS=2 nix run "nixpkgs#$pkg" 2>/dev/null)
+
+        compadd -J nix -S '' -a suggestions
+        return
+        ;;
+    esac
+  fi
+
+  local -a words=(nix run "${words[@]:1}")
+  local CURRENT=$(( CURRENT + 1 ))
+  case "${words[3]}" in
+    github:*|.*|/*|*'#'*) ;;
+    *) words[3]="nixpkgs#${words[3]}" ;;
+  esac
+  _nix
+}
+
+_nxrun "$@"
