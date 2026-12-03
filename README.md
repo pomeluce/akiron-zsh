@@ -237,6 +237,8 @@
     source ~/.zshrc
     ```
 
+    > **提示**：部分发行版的系统级 `/etc/zshrc` 会在加载 `~/.zshrc` 前预初始化 `compinit`。为避免重复初始化并进一步加快启动速度，Debian/Ubuntu 可在 `~/.zshenv` 中添加 `skip_global_compinit=1`，NixOS 可设置 `NOSYSZSHRC=1` 或 `programs.zsh.enableGlobalCompInit = false`（使用本仓库提供的 Home Manager 模块时已自动配置）。
+
 ## 可选配置（非 NixOS 环境变量与本地扩展）
 
 如果你通过手动安装方式使用，在 `~/.zshrc` 中 `source init.zsh` **之前**设置以下环境变量即可自定义行为：

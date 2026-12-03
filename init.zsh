@@ -69,6 +69,18 @@ fi
   fi
 }
 
+# Initialize LS_COLORS before zimfw/completion reads it for list-colors.
+if [[ -z ${LS_COLORS-} ]] && (( ${+commands[dircolors]} )); then
+  eval "$(dircolors -b)"
+fi
+
+# Clear pre-initialized completion state (from system /etc/zshrc or prior
+# reloads) so zimfw's completion module can initialize cleanly without warnings.
+if [[ ${TERM-} != dumb ]]; then
+  (( ${+_comps} )) && unset _comps
+  (( ${+functions[compinit]} )) && unfunction compinit
+fi
+
 # Initialize modules.
 if [[ -f ${ZIM_HOME}/init.zsh ]]; then
   source "${ZIM_HOME}/init.zsh"
