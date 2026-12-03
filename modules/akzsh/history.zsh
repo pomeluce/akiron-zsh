@@ -27,7 +27,7 @@ case ${HIST_STAMPS-} in
 esac
 
 ## History file configuration
-HISTFILE="$AKIRON_ZSH_CACHE/akzsh-history"
+HISTFILE="${AKZSH_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/akzsh}/akzsh-history"
 HISTSIZE=50000
 SAVEHIST=10000
 

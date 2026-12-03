@@ -1,0 +1,36 @@
+#compdef nx
+#autoload
+# vim:et sts=2 sw=2 ft=zsh
+# shellcheck shell=bash disable=SC2154
+
+_nx() {
+  local cur="${words[CURRENT]}"
+  case "$cur" in
+    github:*|.*|/*|*'#'*) _nix; return ;;
+  esac
+
+  local -a suggestions=() nix_args=(nix shell)
+  local suggestion w
+  local -i i first=1
+
+  for (( i = 2; i <= CURRENT; i++ )); do
+    w="${words[i]}"
+    case "$w" in
+      github:*|.*|/*|*'#'*) nix_args+=("$w") ;;
+      *) nix_args+=("nixpkgs#$w") ;;
+    esac
+  done
+
+  while IFS= read -r suggestion; do
+    if (( first )); then
+      first=0
+      continue
+    fi
+    suggestion="${suggestion%%$'\t'*}"
+    suggestions+=("${suggestion#nixpkgs\#}")
+  done < <(NIX_GET_COMPLETIONS="$CURRENT" "${nix_args[@]}" 2>/dev/null)
+
+  compadd -J nix -S '' -a suggestions
+}
+
+_nx "$@"

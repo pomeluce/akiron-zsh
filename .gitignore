@@ -2,4 +2,3 @@ cache/
 *.zwc
 zim/
 .superpowers/
-flake.lock

@@ -8,7 +8,7 @@ alias -g ....='../../..'
 alias -g .....='../../../..'
 alias -g ......='../../../../..'
 
-# `..`, `...`, ... jump up via auto_cd (set in theme-appearence.zsh)
+# `..`, `...`, ... jump up via auto_cd (set in options.zsh)
 alias -- -='cd -'
 alias 1='cd -1'
 alias 2='cd -2'
@@ -24,7 +24,7 @@ alias md='mkdir -p'
 alias rd='rmdir'
 
 # Create a directory and cd into it
-function mkcd() { mkdir -p "$1" && cd "$1"; }
+function mkcd() { mkdir -p -- "$1" && builtin cd -- "$1"; }
 
 # Disk usage of entries under each given dir (default: current dir), including
 # dotfiles/dotdirs, sorted by size descending. Usage: ds [dir...]
@@ -35,7 +35,7 @@ function ds() {
     du -sh "$target"/*(DN) 2>/dev/null
   done | sort -hr
 }
-compdef _files ds
+(( ${+functions[compdef]} )) && compdef _files ds
 
 function d() {
   if [[ -n $1 ]]; then
@@ -44,7 +44,7 @@ function d() {
     dirs -v | head -n 10
   fi
 }
-compdef _dirs d
+(( ${+functions[compdef]} )) && compdef _dirs d
 
 # List directory contents
 if command -v lsd &> /dev/null; then
@@ -54,10 +54,13 @@ if command -v lsd &> /dev/null; then
   alias la='lsd -lAh'
   alias lt='lsd --tree'
   alias lta='lsd -a --tree'
-  function ltd()  { lsd --tree --depth "$1" "${@:2}"; }
-  function ltda() { lsd -a --tree --depth "$1" "${@:2}"; }
+  function ltd()  { lsd --tree --depth "${1:?Usage: ltd <depth> [path...]}" "${@:2}"; }
+  function ltda() { lsd -a --tree --depth "${1:?Usage: ltda <depth> [path...]}" "${@:2}"; }
 else
-  alias ls='ls --color=auto'
+  case ${OSTYPE-} in
+    darwin*|*bsd*) alias ls='ls -G' ;;
+    *) alias ls='ls --color=auto' ;;
+  esac
   alias l='ls -lah'
   alias ll='ls -lh'
   alias la='ls -lAh'
