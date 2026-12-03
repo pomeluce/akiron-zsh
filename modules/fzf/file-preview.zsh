@@ -2,13 +2,25 @@
 
 _akzsh_preview_dir="${0:A:h}"
 
+_akzsh_clear_ueberzugpp() {
+  if [[ -n ${UEBERZUG_SOCKET-} && -S ${UEBERZUG_SOCKET} ]] && command -v ueberzugpp >/dev/null 2>&1; then
+    ueberzugpp cmd -s "$UEBERZUG_SOCKET" -i preview -a remove >/dev/null 2>&1 || true
+  fi
+}
+
 _akzsh_file_preview() {
   local target="${1-}"
-  [[ -e $target || -L $target ]] || { print -r -- "No preview available"; return 0; }
+  [[ -e $target || -L $target ]] || {
+    _akzsh_clear_ueberzugpp
+    print -r -- "No preview available"
+    return 0
+  }
 
   local mime category
   mime=$(file -bL --mime-type -- "$target" 2>/dev/null)
   category=${mime%%/*}
+
+  [[ $category == image ]] || _akzsh_clear_ueberzugpp
 
   if [[ -d $target ]]; then
     if command -v eza >/dev/null 2>&1; then
