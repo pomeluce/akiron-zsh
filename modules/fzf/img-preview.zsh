@@ -24,8 +24,10 @@ _preview_chafa() {
   command -v chafa >/dev/null 2>&1 || return 1
   local cols="${FZF_PREVIEW_COLUMNS:-${COLUMNS:-80}}"
   local lines="${FZF_PREVIEW_LINES:-${LINES:-24}}"
-  chafa --animate=off --polite=on -s "${cols}x${lines}" -- "$image" 2>/dev/null ||
-    chafa -s "${cols}x${lines}" -- "$image"
+  # Force cell-based symbols output and disable /dev/tty probing:
+  # direct kitty/sixel placements are not cleared by fzf --height on exit.
+  chafa --probe=off -f symbols --animate=off --polite=on -s "${cols}x${lines}" -- "$image" 2>/dev/null ||
+    chafa -f symbols -s "${cols}x${lines}" -- "$image"
 }
 
 _preview_ueberzugpp() {
