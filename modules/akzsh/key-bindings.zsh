@@ -1,5 +1,6 @@
 # ZLE key bindings require interactive ZLE module
 zmodload -e zsh/zle 2>/dev/null || return 0
+zmodload zsh/terminfo 2>/dev/null || true
 
 # Make sure that the terminal is in application mode when zle is active, since
 # only then values from $terminfo are valid

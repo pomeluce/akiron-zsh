@@ -30,9 +30,12 @@ function mkcd() { mkdir -p -- "$1" && builtin cd -- "$1"; }
 # dotfiles/dotdirs, sorted by size descending. Usage: ds [dir...]
 function ds() {
   local target
+  local -a entries
   for target in "${@:-.}"; do
     [[ -d $target ]] || continue
-    du -sh "$target"/*(DN) 2>/dev/null
+    entries=("$target"/*(DN))
+    (( ${#entries} > 0 )) || continue
+    du -sh -- "${entries[@]}" 2>/dev/null
   done | sort -hr
 }
 (( ${+functions[compdef]} )) && compdef _files ds

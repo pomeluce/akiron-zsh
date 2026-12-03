@@ -3,6 +3,12 @@ alias x=extract
 extract() {
   setopt localoptions noautopushd
 
+  local remove_archive=1
+  if [[ "$1" == "-r" ]] || [[ "$1" == "--remove" ]]; then
+    remove_archive=0
+    shift
+  fi
+
   if (( $# == 0 )); then
     cat >&2 <<'EOF'
 Usage: extract [-option] [file ...]
@@ -11,12 +17,6 @@ Options:
     -r, --remove    Remove archive after unpacking.
 EOF
     return 1
-  fi
-
-  local remove_archive=1
-  if [[ "$1" == "-r" ]] || [[ "$1" == "--remove" ]]; then
-    remove_archive=0
-    shift
   fi
 
   local pwd="$PWD"

@@ -1,5 +1,7 @@
 #!/usr/bin/env zsh
 
+_akzsh_preview_dir="${0:A:h}"
+
 _akzsh_file_preview() {
   local target="${1-}"
   [[ -e $target || -L $target ]] || { print -r -- "No preview available"; return 0; }
@@ -19,7 +21,7 @@ _akzsh_file_preview() {
         *) ls --color=always -- "$target" ;;
       esac
     fi
-  elif [[ $category == text ]]; then
+  elif [[ $category == text || $mime == application/(json|xml|javascript|x-yaml|toml|x-sh|x-shellscript) ]]; then
     if command -v bat >/dev/null 2>&1; then
       bat --style=plain --color=always -- "$target"
     elif command -v batcat >/dev/null 2>&1; then
@@ -28,7 +30,7 @@ _akzsh_file_preview() {
       cat -- "$target"
     fi 2>/dev/null | head -n 1000
   elif [[ $category == image ]]; then
-    zsh "${0:A:h}/img-preview.zsh" "$target"
+    zsh "${_akzsh_preview_dir}/img-preview.zsh" "$target"
   else
     print -r -- "$target is a ${category:-unknown} file (${mime:-unknown})"
   fi

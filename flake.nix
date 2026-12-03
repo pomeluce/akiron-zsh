@@ -149,6 +149,10 @@
 
             programs.zsh.enable = lib.mkDefault true;
             programs.zsh.enableCompletion = lib.mkDefault false;
+            programs.zsh.envExtra = lib.mkAfter ''
+              skip_global_compinit=1
+              (( ''${+NOSYSZSHRC} )) || NOSYSZSHRC=1
+            '';
             programs.zsh.initContent = lib.mkAfter ''
               export AKZSH_GREP_EXCLUDE_FOLDERS="${cfg.grepExcludeFolders}"
               export AKZSH_CACHE="${cfg.zshCacheDir}"
