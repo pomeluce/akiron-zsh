@@ -10,6 +10,9 @@ _akzsh_clear_ueberzugpp() {
 
 _akzsh_file_preview() {
   local target="${1-}"
+  if [[ ! -e $target && ! -L $target && $target == '~/'* ]]; then
+    target="${HOME}/${target#\~/}"
+  fi
   [[ -e $target || -L $target ]] || {
     _akzsh_clear_ueberzugpp
     print -r -- "No preview available"

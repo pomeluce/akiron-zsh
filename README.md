@@ -85,7 +85,7 @@
 | **lua**        | 轻量脚本语言                               | z.lua 目录跳转插件的运行环境                  |
 | **lsd**        | 带图标和颜色的 ls 替代品（eza 的替代选择） | 美化目录列表输出（`l`/`ls`/`la` 等别名）      |
 | **file**       | 文件类型检测工具                           | fzf 文件预览确定文件类型                      |
-| **chafa**      | 终端字符/图形图片预览工具（推荐，可选）    | fzf 模块的图片预览（Ghostty/Kitty 下使用 Kitty Unicode Placeholder 高清预览并在退出后自动清除，其它终端回退到 `symbols` 模式） |
+| **chafa**      | 终端字符/图形图片预览工具（推荐，可选）    | fzf 模块的图片预览（按终端能力自动选择高清协议：Ghostty/Kitty 使用 Kitty Unicode Placeholder，WezTerm/iTerm2/Rio/Mintty/Tabby/Bobcat 使用 `iterm`，Foot/Konsole/Contour/mlterm 使用 `sixels`，Neovim 内置终端/tmux/zellij 等嵌套终端及非图形终端回退到 `symbols`，也可通过 `AKZSH_IMAGE_PROTOCOL` 显式指定） |
 | **ueberzugpp** | 终端图片层叠渲染工具（可选）               | fzf 模块的图片预览（作为 `chafa` 的可选后端） |
 
 ## 安装使用
@@ -278,6 +278,7 @@ source ~/.config/akzsh/init.zsh
 | `AKZSH_HISTORY_SHOW`         | `true`                                  | 是否绑定 `Ctrl + R` 快捷键展示搜索历史命令                  |
 | `AKZSH_PROMPT_STYLE`         | `compact`                               | 设置提示符风格，可选 `compact` 或 `segments`                |
 | `AKZSH_IMAGE_PREVIEWER`      | `auto`                                  | fzf 图片预览后端，可选 `auto`、`chafa` 或 `ueberzugpp`      |
+| `AKZSH_IMAGE_PROTOCOL`       | `auto`                                  | `chafa` 渲染协议覆盖，可选 `auto`、`kitty`、`iterm`、`sixels` 或 `symbols` |
 | `AKZSH_EXTRA_ZIMRC`          | `~/.config/akzsh/zimrc.local`           | 额外 zimfw 模块配置文件路径（在语法高亮之前加载）           |
 | `AKZSH_LOCAL_CONFIG`         | `~/.config/akzsh/local.zsh`             | 本地个人配置脚本路径（在全部模块加载完成后执行）            |
 

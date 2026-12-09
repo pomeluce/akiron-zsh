@@ -64,9 +64,67 @@ _akzsh_utf8_cp() {
   fi
 }
 
-_supports_kitty_placeholders() {
-  [[ ${TERM-} != dumb && -z ${TMUX-} && -z ${STY-} ]] || return 1
-  [[ -n ${KITTY_WINDOW_ID-} || -n ${GHOSTTY_RESOURCES_DIR-} || ${TERM_PROGRAM-} == (ghostty|kitty) || ${TERM-} == (xterm-kitty|xterm-ghostty) ]]
+_detect_chafa_protocol() {
+  case ${AKZSH_IMAGE_PROTOCOL:-auto} in
+    kitty)       REPLY=kitty; return 0 ;;
+    iterm|iterm2) REPLY=iterm; return 0 ;;
+    sixel|sixels) REPLY=sixels; return 0 ;;
+    symbols)     REPLY=symbols; return 0 ;;
+    auto|'')     ;;
+  esac
+
+  # Nested virtual terminals and multiplexers absorb pixel protocols or lack passthrough
+  if [[ ${TERM-} == dumb || -n ${NVIM-} || -n ${NVIM_LISTEN_ADDRESS-} || -n ${VIM_TERMINAL-} || -n ${INSIDE_EMACS-} || -n ${TMUX-} || -n ${STY-} || -n ${ZELLIJ-} || -n ${ZELLIJ_SESSION_NAME-} || -n ${ZED_TERM-} ]]; then
+    REPLY=symbols
+    return 0
+  fi
+
+  case ${TERM-} in
+    xterm-kitty|xterm-ghostty|kitty)
+      REPLY=kitty
+      return 0
+      ;;
+    wezterm|rio|rio-*)
+      REPLY=iterm
+      return 0
+      ;;
+    foot|foot-*|contour|contour-*|konsole|konsole-*|mlterm|mlterm-*|darktile|darktile-*|yaft|yaft-*|*-sixel)
+      REPLY=sixels
+      return 0
+      ;;
+    alacritty|alacritty-*|st|st-*|rxvt*|urxvt*|linux|vt[0-9]*)
+      REPLY=symbols
+      return 0
+      ;;
+  esac
+
+  if [[ -n ${TERM_PROGRAM-} ]]; then
+    case ${TERM_PROGRAM} in
+      ghostty|kitty)
+        REPLY=kitty
+        ;;
+      WezTerm|iTerm.app|rio|mintty|Tabby|Bobcat)
+        REPLY=iterm
+        ;;
+      contour|BlackBox|foot|mlterm)
+        REPLY=sixels
+        ;;
+      *)
+        REPLY=symbols
+        ;;
+    esac
+    return 0
+  fi
+
+  if [[ -n ${KITTY_WINDOW_ID-} || -n ${GHOSTTY_RESOURCES_DIR-} ]]; then
+    REPLY=kitty
+  elif [[ -n ${WEZTERM_PANE-} || -n ${WEZTERM_EXECUTABLE-} || -n ${ITERM_SESSION_ID-} || -n ${MINTTY_SHORTCUT-} ]]; then
+    REPLY=iterm
+  elif [[ -n ${KONSOLE_VERSION-} || -n ${KONSOLE_DBUS_SESSION-} ]]; then
+    REPLY=sixels
+  else
+    REPLY=symbols
+  fi
 }
 
 # Transmit Kitty graphics with virtual placement (U=1) bound to U+10EEEE cells so fzf --height clears them via CSI J.
@@ -111,10 +169,22 @@ _preview_chafa_kitty() {
   done
 }
 
+_preview_chafa_iterm() {
+  local image=$1 cols=$2 lines=$3
+  chafa --probe=off -f iterm --animate=off --polite=on -s "${cols}x${lines}" -- "$image" 2>/dev/null ||
+    chafa -f iterm --animate=off -s "${cols}x${lines}" -- "$image" 2>/dev/null
+}
+
+_preview_chafa_sixels() {
+  local image=$1 cols=$2 lines=$3
+  chafa --probe=off -f sixels --animate=off --polite=on -s "${cols}x${lines}" -- "$image" 2>/dev/null ||
+    chafa -f sixels --animate=off -s "${cols}x${lines}" -- "$image" 2>/dev/null
+}
+
 _preview_chafa_symbols() {
   local image=$1 cols=$2 lines=$3
   # Force cell-based symbols output and disable /dev/tty probing:
-  # direct kitty/sixel placements are not cleared by fzf --height on exit.
+  # direct kitty placements are not cleared by fzf --height on exit.
   chafa --probe=off -f symbols --animate=off --polite=on -s "${cols}x${lines}" -- "$image" 2>/dev/null ||
     chafa -f symbols -s "${cols}x${lines}" -- "$image"
 }
@@ -124,9 +194,13 @@ _preview_chafa() {
   command -v chafa >/dev/null 2>&1 || return 1
   local cols="${FZF_PREVIEW_COLUMNS:-${COLUMNS:-80}}"
   local lines="${FZF_PREVIEW_LINES:-${LINES:-24}}"
-  if _supports_kitty_placeholders && _preview_chafa_kitty "$image" "$cols" "$lines"; then
-    return 0
-  fi
+  local REPLY=""
+  _detect_chafa_protocol
+  case "$REPLY" in
+    kitty)  _preview_chafa_kitty "$image" "$cols" "$lines" && return 0 ;;
+    iterm)  _preview_chafa_iterm "$image" "$cols" "$lines" && return 0 ;;
+    sixels) _preview_chafa_sixels "$image" "$cols" "$lines" && return 0 ;;
+  esac
   _preview_chafa_symbols "$image" "$cols" "$lines"
 }
 
