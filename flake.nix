@@ -182,7 +182,7 @@
 
           akironZshPackage = pkgs.stdenvNoCC.mkDerivation {
             pname = "akiron-zsh";
-            version = "2026.12.03";
+            version = "2026.12.09";
             src = self;
 
             dontConfigure = true;
